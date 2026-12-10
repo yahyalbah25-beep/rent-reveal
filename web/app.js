@@ -1,18 +1,24 @@
 import en from "./en.js";
 import fr from "./fr.js";
+import ar from "./ar.js";
 import { submitReport, getSummary, getCount, isDemo } from "./api.js";
 
-const LANGS = { en, fr };
+const LANGS = { en, fr, ar };
 
 // Saved choice first, then the phone's language, then English.
 let lang = localStorage.getItem("lang");
-if (!LANGS[lang]) lang = navigator.language?.startsWith("fr") ? "fr" : "en";
+if (!LANGS[lang]) {
+  const phone = (globalThis.navigator?.language || "").slice(0, 2);
+  lang = LANGS[phone] ? phone : "en";
+}
 let t = LANGS[lang];
 
+// District codes as stored in the database, with how high each tile fills
+// on the landing board: Tevragh Zeina at the top of the pyramid.
 const DISTRICTS = {
-  tevragh_zeina: "Tevragh Zeina", ksar: "Ksar", sebkha: "Sebkha",
-  teyarett: "Teyarett", dar_naim: "Dar Naim", toujounine: "Toujounine",
-  arafat: "Arafat", el_mina: "El Mina", riyadh: "Riyadh",
+  tevragh_zeina: 92, ksar: 76, teyarett: 70,
+  sebkha: 60, el_mina: 55, dar_naim: 50,
+  toujounine: 40, arafat: 36, riyadh: 32,
 };
 
 // Range limits in MRU (new ouguiya), 6 ranges per home type.
@@ -44,11 +50,16 @@ const app = document.querySelector("#app");
 const answer = {};
 let redraw = landing; // draws the current screen again after a language change
 
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = t.dir;
+}
+
 function setLang(code) {
   lang = code;
   t = LANGS[code];
   localStorage.setItem("lang", code);
-  document.documentElement.lang = code;
+  applyLang();
   redraw();
 }
 
@@ -67,25 +78,38 @@ function button(text, onClick, className = "") {
 }
 
 function show(...nodes) {
+  const top = el("div", "", "top");
   const switcher = el("div", "", "langs");
   for (const code of Object.keys(LANGS)) {
     const node = button(LANGS[code].name, () => setLang(code));
+    node.lang = code;
     node.setAttribute("aria-pressed", String(code === lang));
     switcher.append(node);
   }
-  app.replaceChildren(switcher, ...(isDemo ? [el("p", t.demo, "badge")] : []), ...nodes);
+  top.append(el("span", "🏠 Rent Reveal", "brand"), switcher);
+  app.replaceChildren(top, ...(isDemo ? [el("p", t.demo, "badge")] : []), ...nodes);
+  globalThis.scrollTo?.(0, 0);
 }
 
 // Filled in when the number arrives; stays empty if the request fails.
 function counter() {
-  const node = el("p", "", "help");
+  const node = el("p", "", "counter");
   getCount()
     .then((n) => { node.textContent = t.count.replace("{n}", n); })
     .catch(() => {});
   return node;
 }
 
-function choose(heading, options, onPick, back, help = "", grid = "", extra = []) {
+// Back link, "Step n of 3" and a three-part progress bar.
+function progress(step, back) {
+  const nav = el("div", "", "nav");
+  nav.append(button(t.back, back, "link"), el("span", t.step.replace("{n}", step), "stepno"));
+  const bar = el("div", "", "steps");
+  for (let i = 1; i <= 3; i++) bar.append(el("span", "", i <= step ? "done" : ""));
+  return [nav, bar];
+}
+
+function choose({ step, heading, options, onPick, back, help = "", grid = "", extra = [] }) {
   const list = el("div", "", `choices ${grid}`);
   for (const [value, label] of options) {
     const [main, small] = [].concat(label);
@@ -94,7 +118,7 @@ function choose(heading, options, onPick, back, help = "", grid = "", extra = []
     list.append(node);
   }
   show(
-    button(`‹ ${t.back}`, back, "link"),
+    ...progress(step, back),
     el("h2", heading),
     ...(help ? [el("p", help, "help")] : []),
     list,
@@ -104,86 +128,112 @@ function choose(heading, options, onPick, back, help = "", grid = "", extra = []
 
 function landing() {
   redraw = landing;
-  const board = el("div", "", "choices grid board");
-  Object.values(DISTRICTS).forEach((name, i) => {
-    const tile = el("span", name);
-    tile.style.animationDelay = `${i * 0.3}s`;
+  const board = el("div", "", "board");
+  Object.entries(DISTRICTS).forEach(([code, peak], i) => {
+    const tile = el("span", "", "tile");
+    const fill = el("i");
+    fill.style.setProperty("--peak", `${peak}%`);
+    fill.style.animationDelay = `${i * -0.45}s`;
+    tile.append(fill, el("b", t.districts[code]));
     board.append(tile);
   });
-  show(el("h1", t.headline), board, button(t.start, pickDistrict, "primary"), counter());
+  show(
+    el("h1", t.headline),
+    el("p", t.lede, "lede"),
+    board,
+    button(t.start, pickDistrict, "primary"),
+    counter(),
+  );
 }
 
 function pickDistrict() {
   redraw = pickDistrict;
-  choose(t.district, Object.entries(DISTRICTS), (v) => {
-    answer.district = v;
-    pickType();
-  }, landing, "", "grid");
+  choose({
+    step: 1,
+    heading: t.district,
+    options: Object.keys(DISTRICTS).map((code) => [code, t.districts[code]]),
+    onPick: (v) => { answer.district = v; pickType(); },
+    back: landing,
+    grid: "grid",
+  });
 }
 
 function pickType() {
   redraw = pickType;
-  choose(t.type, Object.entries(t.types), (v) => {
-    answer.type = v;
-    pickRange();
-  }, pickDistrict);
+  choose({
+    step: 2,
+    heading: t.type,
+    options: Object.entries(t.types),
+    onPick: (v) => { answer.type = v; pickRange(); },
+    back: pickDistrict,
+  });
 }
 
 function pickRange(guess = false) {
   redraw = () => pickRange(guess);
-  const options = [1, 2, 3, 4, 5, 6].map((b) => [b, rangeLabel(answer.type, b)]);
-  choose(guess ? t.guessRange : t.range, options, (v) => {
-    answer.bracket = v;
-    answer.guess = guess;
-    send();
-  }, guess ? () => pickRange() : pickType, guess ? t.guessNote : t.rangeHelp, "",
-  guess ? [] : [button(t.guess, () => pickRange(true))]);
+  choose({
+    step: 3,
+    heading: guess ? t.guessRange : t.range,
+    help: guess ? t.guessNote : t.rangeHelp,
+    options: [1, 2, 3, 4, 5, 6].map((b) => [b, rangeLabel(answer.type, b)]),
+    onPick: (v) => { answer.bracket = v; answer.guess = guess; send(); },
+    back: guess ? () => pickRange() : pickType,
+    extra: guess ? [] : [button(t.guess, () => pickRange(true), "secondary")],
+  });
 }
 
 // The screen is replaced at once, so a double tap cannot send twice.
 async function send() {
-  show(el("p", t.loading));
+  show(el("p", t.loading, "help"));
   try {
     const request = answer.guess ? getSummary : submitReport;
     result(await request(answer.district, answer.type, answer.bracket));
   } catch (error) {
     if (error.message === "too_many_changes") {
-      show(el("p", t.tooMany), button(t.back, landing));
+      show(el("p", t.tooMany), button(t.back, landing, "secondary"));
     } else {
       show(el("p", t.error), button(t.retry, send, "primary"));
     }
   }
 }
 
-function bar(label, count, total) {
-  const percent = total ? Math.round((count / total) * 100) : 0;
-  const row = el("div", "", "bar");
-  const fill = el("div", "", "fill");
-  fill.style.width = `${percent}%`;
-  const track = el("div", "", "track");
-  track.append(fill);
-  row.append(el("span", label), el("strong", t.percent.replace("{n}", percent)), track);
-  return row;
-}
-
 function result(r) {
   redraw = () => result(r);
-  const note = r.level === "example"
-    ? el("p", t.example, "badge")
-    : el("p", t.basedOn.replace("{n}", r.total), "help");
-  show(
-    el("h2", `${DISTRICTS[answer.district]} · ${t.types[answer.type]}`),
-    el("p", rangeLabel(answer.type, answer.bracket)[0], "help"),
+  const percent = (n) => (r.total ? Math.round((n / r.total) * 100) : 0);
+  const parts = [
+    ["less", answer.guess ? t.guessLess : t.less, r.less],
+    ["same", answer.guess ? t.guessSame : t.same, r.same],
+    ["more", answer.guess ? t.guessMore : t.more, r.more],
+  ];
+
+  // One bar split in three, then a legend that carries the same numbers in words.
+  const stack = el("div", "", "stack");
+  stack.setAttribute("aria-hidden", "true");
+  const legend = el("ul", "", "legend");
+  for (const [key, label, n] of parts) {
+    const part = el("span", "", key);
+    part.style.width = `${percent(n)}%`;
+    stack.append(part);
+    const row = el("li", "", key);
+    row.append(el("span", label), el("strong", t.percent.replace("{n}", percent(n))));
+    legend.append(row);
+  }
+
+  const card = el("section", "", "card");
+  card.append(
+    el("p", t.typeRange.replace("{type}", t.types[answer.type])
+      .replace("{range}", rangeLabel(answer.type, answer.bracket)[0]), "help"),
+    el("h2", t.districts[answer.district]),
+    stack,
+    legend,
+    r.level === "example"
+      ? el("p", t.example, "badge")
+      : el("p", t.basedOn.replace("{n}", r.total), "help"),
     ...(r.level === "city" ? [el("p", t.cityWide, "help")] : []),
-    bar(answer.guess ? t.guessLess : t.less, r.less, r.total),
-    bar(answer.guess ? t.guessSame : t.same, r.same, r.total),
-    bar(answer.guess ? t.guessMore : t.more, r.more, r.total),
-    note,
     ...(answer.guess ? [el("p", t.guessNote, "help")] : []),
-    counter(),
-    button(answer.guess ? t.back : t.change, pickDistrict),
   );
+  show(card, counter(), button(answer.guess ? t.back : t.change, pickDistrict, "secondary"));
 }
 
-document.documentElement.lang = lang;
+applyLang();
 landing();
