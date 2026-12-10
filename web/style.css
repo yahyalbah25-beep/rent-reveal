@@ -10,6 +10,9 @@ button { cursor: pointer; }
 button small { display: block; color: var(--muted); font-size: .8rem; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 button.link { align-self: flex-start; min-height: 2.75rem; border: 0; background: none; color: var(--accent); padding-inline: 0; }
+.langs { display: flex; justify-content: flex-end; gap: .4rem; }
+.langs button { min-height: 2.5rem; padding: .3rem .7rem; font-size: .85rem; font-weight: 700; }
+.langs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .choices { display: grid; gap: .6rem; }
 .grid { grid-template-columns: repeat(3, 1fr); }
 .board span { display: grid; place-items: center; text-align: center; font-size: .85rem; animation: pulse 2.7s infinite; }

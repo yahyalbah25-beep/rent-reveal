@@ -1,5 +1,13 @@
-import t from "./fr.js";
+import en from "./en.js";
+import fr from "./fr.js";
 import { submitReport, getSummary, getCount, isDemo } from "./api.js";
+
+const LANGS = { en, fr };
+
+// Saved choice first, then the phone's language, then English.
+let lang = localStorage.getItem("lang");
+if (!LANGS[lang]) lang = navigator.language?.startsWith("fr") ? "fr" : "en";
+let t = LANGS[lang];
 
 const DISTRICTS = {
   tevragh_zeina: "Tevragh Zeina", ksar: "Ksar", sebkha: "Sebkha",
@@ -17,7 +25,7 @@ const RANGES = {
 };
 
 function money(n) {
-  return n.toLocaleString("fr-FR");
+  return n.toLocaleString(t.locale);
 }
 
 // Returns [new ouguiya text, old ouguiya text] for range 1..6.
@@ -34,6 +42,15 @@ function rangeLabel(type, bracket) {
 
 const app = document.querySelector("#app");
 const answer = {};
+let redraw = landing; // draws the current screen again after a language change
+
+function setLang(code) {
+  lang = code;
+  t = LANGS[code];
+  localStorage.setItem("lang", code);
+  document.documentElement.lang = code;
+  redraw();
+}
 
 function el(tag, text = "", className = "") {
   const node = document.createElement(tag);
@@ -50,7 +67,13 @@ function button(text, onClick, className = "") {
 }
 
 function show(...nodes) {
-  app.replaceChildren(...(isDemo ? [el("p", t.demo, "badge")] : []), ...nodes);
+  const switcher = el("div", "", "langs");
+  for (const code of Object.keys(LANGS)) {
+    const node = button(LANGS[code].name, () => setLang(code));
+    node.setAttribute("aria-pressed", String(code === lang));
+    switcher.append(node);
+  }
+  app.replaceChildren(switcher, ...(isDemo ? [el("p", t.demo, "badge")] : []), ...nodes);
 }
 
 // Filled in when the number arrives; stays empty if the request fails.
@@ -80,6 +103,7 @@ function choose(heading, options, onPick, back, help = "", grid = "", extra = []
 }
 
 function landing() {
+  redraw = landing;
   const board = el("div", "", "choices grid board");
   Object.values(DISTRICTS).forEach((name, i) => {
     const tile = el("span", name);
@@ -90,6 +114,7 @@ function landing() {
 }
 
 function pickDistrict() {
+  redraw = pickDistrict;
   choose(t.district, Object.entries(DISTRICTS), (v) => {
     answer.district = v;
     pickType();
@@ -97,6 +122,7 @@ function pickDistrict() {
 }
 
 function pickType() {
+  redraw = pickType;
   choose(t.type, Object.entries(t.types), (v) => {
     answer.type = v;
     pickRange();
@@ -104,6 +130,7 @@ function pickType() {
 }
 
 function pickRange(guess = false) {
+  redraw = () => pickRange(guess);
   const options = [1, 2, 3, 4, 5, 6].map((b) => [b, rangeLabel(answer.type, b)]);
   choose(guess ? t.guessRange : t.range, options, (v) => {
     answer.bracket = v;
@@ -135,11 +162,12 @@ function bar(label, count, total) {
   fill.style.width = `${percent}%`;
   const track = el("div", "", "track");
   track.append(fill);
-  row.append(el("span", label), el("strong", `${percent} %`), track);
+  row.append(el("span", label), el("strong", t.percent.replace("{n}", percent)), track);
   return row;
 }
 
 function result(r) {
+  redraw = () => result(r);
   const note = r.level === "example"
     ? el("p", t.example, "badge")
     : el("p", t.basedOn.replace("{n}", r.total), "help");
@@ -157,4 +185,5 @@ function result(r) {
   );
 }
 
+document.documentElement.lang = lang;
 landing();

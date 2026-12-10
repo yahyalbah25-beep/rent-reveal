@@ -1,5 +1,7 @@
 // All visible French text. Arabic and English will use the same keys.
 export default {
+  name: "FR",
+  locale: "fr-FR",
   title: "Rent Reveal",
   headline: "Combien paie-t-on vraiment à Nouakchott ?",
   start: "Commencer",
@@ -15,6 +17,7 @@ export default {
   over: "{a} {u} ou plus",
   newUnit: "MRU",
   oldUnit: "anciennes ouguiyas",
+  percent: "{n} %",
   less: "Paient moins que vous",
   same: "Comme vous",
   more: "Paient plus que vous",
