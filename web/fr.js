@@ -1,0 +1,26 @@
+// All visible French text. Arabic and English will use the same keys.
+export default {
+  title: "Rent Reveal",
+  headline: "Combien paie-t-on vraiment à Nouakchott ?",
+  start: "Commencer",
+  back: "Retour",
+  district: "Votre quartier",
+  type: "Type de logement",
+  range: "Votre loyer",
+  rangeHelp: "Logement entier, par mois, sans eau ni électricité. Seulement si c'est vous qui payez.",
+  types: { room: "Chambre", apartment: "Appartement", house: "Maison" },
+  // TODO: remplacer par les vraies tranches (MRU), à demander sur place.
+  ranges: ["Tranche 1", "Tranche 2", "Tranche 3", "Tranche 4", "Tranche 5", "Tranche 6"],
+  less: "Paient moins que vous",
+  same: "Comme vous",
+  more: "Paient plus que vous",
+  basedOn: "D'après {n} déclarations réelles",
+  cityWide: "Pas encore assez de réponses dans ce quartier : résultat pour toute la ville.",
+  example: "EXEMPLE : données fictives",
+  demo: "Mode démo : rien n'est enregistré",
+  change: "Changer ma réponse",
+  loading: "Chargement…",
+  error: "La connexion a échoué.",
+  tooMany: "Vous avez déjà changé votre réponse 5 fois.",
+  retry: "Réessayer",
+};
