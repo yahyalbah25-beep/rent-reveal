@@ -163,12 +163,25 @@ begin
 end;
 $$;
 
--- Only these two functions are callable with the public key.
+-- Number of real reports. A total only, no values.
+create function public.get_count()
+returns integer
+language sql
+security definer
+set search_path = ''
+as $$
+  select count(*)::integer from public.reports where not is_example;
+$$;
+
+-- Only these three functions are callable with the public key.
 revoke execute on function public.touch_group(text, text) from public, anon, authenticated;
 revoke execute on function public.get_summary(text, text, integer) from public;
 revoke execute on function public.submit_report(uuid, text, text, integer) from public;
 grant execute on function public.get_summary(text, text, integer) to anon;
 grant execute on function public.submit_report(uuid, text, text, integer) to anon;
+
+revoke execute on function public.get_count() from public;
+grant execute on function public.get_count() to anon;
 
 -- Fake starter data, always labelled EXAMPLE and never counted as real.
 insert into public.reports (device_id, district, home_type, bracket, is_example)

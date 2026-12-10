@@ -1,5 +1,5 @@
 import t from "./fr.js";
-import { submitReport, isDemo } from "./api.js";
+import { submitReport, getSummary, getCount, isDemo } from "./api.js";
 
 const DISTRICTS = {
   tevragh_zeina: "Tevragh Zeina", ksar: "Ksar", sebkha: "Sebkha",
@@ -28,7 +28,16 @@ function show(...nodes) {
   app.replaceChildren(...(isDemo ? [el("p", t.demo, "badge")] : []), ...nodes);
 }
 
-function choose(heading, options, onPick, back, help = "", grid = "") {
+// Filled in when the number arrives; stays empty if the request fails.
+function counter() {
+  const node = el("p", "", "help");
+  getCount()
+    .then((n) => { node.textContent = t.count.replace("{n}", n); })
+    .catch(() => {});
+  return node;
+}
+
+function choose(heading, options, onPick, back, help = "", grid = "", extra = []) {
   const list = el("div", "", `choices ${grid}`);
   for (const [value, label] of options) {
     list.append(button(label, () => onPick(value)));
@@ -38,6 +47,7 @@ function choose(heading, options, onPick, back, help = "", grid = "") {
     el("h2", heading),
     ...(help ? [el("p", help, "help")] : []),
     list,
+    ...extra,
   );
 }
 
@@ -48,7 +58,7 @@ function landing() {
     tile.style.animationDelay = `${i * 0.3}s`;
     board.append(tile);
   });
-  show(el("h1", t.headline), board, button(t.start, pickDistrict, "primary"));
+  show(el("h1", t.headline), board, button(t.start, pickDistrict, "primary"), counter());
 }
 
 function pickDistrict() {
@@ -65,19 +75,22 @@ function pickType() {
   }, pickDistrict);
 }
 
-function pickRange() {
+function pickRange(guess = false) {
   const options = t.ranges.map((label, i) => [i + 1, label]);
-  choose(t.range, options, (v) => {
+  choose(guess ? t.guessRange : t.range, options, (v) => {
     answer.bracket = v;
+    answer.guess = guess;
     send();
-  }, pickType, t.rangeHelp);
+  }, guess ? () => pickRange() : pickType, guess ? t.guessNote : t.rangeHelp, "",
+  guess ? [] : [button(t.guess, () => pickRange(true))]);
 }
 
 // The screen is replaced at once, so a double tap cannot send twice.
 async function send() {
   show(el("p", t.loading));
   try {
-    result(await submitReport(answer.district, answer.type, answer.bracket));
+    const request = answer.guess ? getSummary : submitReport;
+    result(await request(answer.district, answer.type, answer.bracket));
   } catch (error) {
     if (error.message === "too_many_changes") {
       show(el("p", t.tooMany), button(t.back, landing));
@@ -105,11 +118,13 @@ function result(r) {
   show(
     el("h2", `${DISTRICTS[answer.district]} · ${t.types[answer.type]}`),
     ...(r.level === "city" ? [el("p", t.cityWide, "help")] : []),
-    bar(t.less, r.less, r.total),
-    bar(t.same, r.same, r.total),
-    bar(t.more, r.more, r.total),
+    bar(answer.guess ? t.guessLess : t.less, r.less, r.total),
+    bar(answer.guess ? t.guessSame : t.same, r.same, r.total),
+    bar(answer.guess ? t.guessMore : t.more, r.more, r.total),
     note,
-    button(t.change, pickDistrict),
+    ...(answer.guess ? [el("p", t.guessNote, "help")] : []),
+    counter(),
+    button(answer.guess ? t.back : t.change, pickDistrict),
   );
 }
 

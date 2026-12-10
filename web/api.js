@@ -17,22 +17,15 @@ function deviceId() {
   return id;
 }
 
-export async function submitReport(district, type, bracket) {
-  if (isDemo) return { level: "example", total: 20, less: 8, same: 7, more: 5 };
-
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_report`, {
+async function rpc(name, args = {}) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: "POST",
     headers: {
       apikey: SUPABASE_KEY,
       Authorization: `Bearer ${SUPABASE_KEY}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      p_device: deviceId(),
-      p_district: district,
-      p_type: type,
-      p_bracket: bracket,
-    }),
+    body: JSON.stringify(args),
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) {
@@ -40,4 +33,23 @@ export async function submitReport(district, type, bracket) {
     throw new Error(body.message || `HTTP ${response.status}`);
   }
   return response.json();
+}
+
+const demoResult = { level: "example", total: 20, less: 8, same: 7, more: 5 };
+
+export async function submitReport(district, type, bracket) {
+  if (isDemo) return demoResult;
+  return rpc("submit_report", {
+    p_device: deviceId(), p_district: district, p_type: type, p_bracket: bracket,
+  });
+}
+
+// Guess mode: reads only, saves nothing.
+export async function getSummary(district, type, bracket) {
+  if (isDemo) return demoResult;
+  return rpc("get_summary", { p_district: district, p_type: type, p_bracket: bracket });
+}
+
+export async function getCount() {
+  return isDemo ? 0 : rpc("get_count");
 }
