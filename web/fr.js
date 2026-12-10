@@ -6,6 +6,8 @@ export default {
   title: "Rent Reveal",
   headline: "Combien paie-t-on vraiment à Nouakchott ?",
   lede: "Trois touches, anonyme : voyez où se situe votre loyer.",
+  ocean: "Océan Atlantique",
+  mapLabel: "Carte des neuf moughataas de Nouakchott",
   start: "Commencer",
   back: "Retour",
   step: "Étape {n} sur 3",

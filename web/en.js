@@ -6,6 +6,8 @@ export default {
   title: "Rent Reveal",
   headline: "What does Nouakchott really pay?",
   lede: "Three taps, anonymous: see where your rent stands.",
+  ocean: "Atlantic Ocean",
+  mapLabel: "Map of the nine districts of Nouakchott",
   start: "Start",
   back: "Back",
   step: "Step {n} of 3",
