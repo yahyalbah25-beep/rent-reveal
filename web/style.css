@@ -76,34 +76,12 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
 .choices small { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; color: var(--muted); }
 .choices button:active { background: var(--raised); transform: scale(.98); }
 
-/* Landing map: a dark "mission control" view of the nine districts */
-.map { position: relative; overflow: hidden; border-radius: 28px; background: #050b08; isolation: isolate; }
-.map svg { display: block; width: 100%; height: auto; direction: ltr; }
-.map::after { content: ""; position: absolute; inset: -50%; z-index: -1; pointer-events: none;
-  background: conic-gradient(from 0deg, transparent 0deg 290deg, rgb(0 169 92 / .22) 360deg);
-  animation: sweep 7s linear infinite; }
-@keyframes sweep { to { transform: rotate(1turn); } }
-.map .ocean { fill: #04120d; }
-.map .land { fill: url(#dots); }
-.map pattern circle { fill: #1d3a2b; }
-.map .coast { fill: none; stroke: var(--green); stroke-width: 1.5; filter: drop-shadow(0 0 3px var(--green)); }
-.map .ocean-label { fill: #2c6b4b; font-size: 9px; letter-spacing: .3em; text-anchor: middle; }
-[lang="ar"] .map .ocean-label { letter-spacing: 0; } /* spacing breaks Arabic joins */
-.map .link { fill: none; stroke: rgb(0 169 92 / .55); stroke-width: 1; stroke-dasharray: 3 5; animation: flow 2.4s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -32; } }
-.map .halo { fill: url(#glow); animation: breathe 3s ease-in-out infinite alternate; animation-delay: var(--delay); }
-.map .ring { fill: none; stroke: var(--green); stroke-width: 1; transform-box: fill-box; transform-origin: center;
-  animation: ripple 2.6s ease-out infinite; animation-delay: var(--delay); }
-.map .core { fill: var(--less); filter: drop-shadow(0 0 3px var(--green)); }
-.map .top .halo { fill: url(#glow-top); }
-.map .top .ring { stroke: var(--gold); }
-.map .top .core { fill: var(--gold); filter: drop-shadow(0 0 4px var(--gold)); }
-.map text { fill: var(--text); font-size: 9.5px; font-weight: 700; text-anchor: middle;
-  paint-order: stroke; stroke: #050b08; stroke-width: 3px; stroke-linejoin: round; }
-.map .ping { fill: var(--less); transform-box: fill-box; transform-origin: center; animation: ping 1.4s ease-out forwards; }
-@keyframes breathe { from { opacity: .45; } to { opacity: 1; } }
-@keyframes ripple { from { transform: scale(1); opacity: .9; } to { transform: scale(3.4); opacity: 0; } }
-@keyframes ping { from { transform: scale(.6); opacity: 1; } to { transform: scale(5); opacity: 0; } }
+/* Landing map: canvas animation from map.js */
+.map { position: relative; overflow: hidden; border-radius: 28px;
+  background: radial-gradient(120% 90% at 50% 35%, #0b1f15 0%, #040a07 60%, #000 100%); }
+.map canvas { display: block; width: 100%; aspect-ratio: 1 / 1; touch-action: pan-y; cursor: grab; }
+.map-note { position: absolute; inset-inline-start: 16px; bottom: 12px; padding: 2px 10px; border-radius: var(--pill);
+  background: rgb(0 0 0 / .55); color: var(--muted); font-size: 12px; }
 
 /* Result */
 .card { display: grid; gap: 16px; padding: 24px; border-radius: 28px; background: var(--card); }
@@ -123,6 +101,6 @@ button:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
 .badge { align-self: start; justify-self: start; padding: 4px 12px; border-radius: var(--pill); background: var(--gold-soft); color: var(--gold); font-size: 14px; font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
-  .stack, .map::after, .map .link, .map .halo, .map .ring { animation: none; }
+  .stack { animation: none; }
   .primary:active, .choices button:active { transform: none; }
 }

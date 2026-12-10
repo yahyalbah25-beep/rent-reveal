@@ -2,6 +2,7 @@ import en from "./en.js";
 import fr from "./fr.js";
 import ar from "./ar.js";
 import { submitReport, getSummary, getCount, isDemo } from "./api.js";
+import { cityMap } from "./map.js";
 
 const LANGS = { en, fr, ar };
 
@@ -20,20 +21,6 @@ const DISTRICTS = {
   sebkha: 60, el_mina: 55, dar_naim: 50,
   toujounine: 40, arafat: 36, riyadh: 32,
 };
-
-// Rough position of each district on the landing map (viewBox 300 x 260,
-// north up, Atlantic coast on the left). Not survey-accurate.
-const MAP = {
-  tevragh_zeina: [98, 90], teyarett: [134, 42], dar_naim: [206, 58],
-  ksar: [154, 108], toujounine: [250, 118], sebkha: [88, 156],
-  el_mina: [106, 208], arafat: [170, 172], riyadh: [182, 230],
-};
-const LINKS = [
-  ["tevragh_zeina", "ksar"], ["teyarett", "tevragh_zeina"], ["ksar", "dar_naim"],
-  ["ksar", "toujounine"], ["ksar", "arafat"], ["tevragh_zeina", "sebkha"],
-  ["sebkha", "el_mina"], ["arafat", "el_mina"], ["arafat", "riyadh"],
-];
-const COAST = "M58,0 C48,60 44,120 52,180 S66,250 70,260";
 
 // Range limits in MRU (new ouguiya), 6 ranges per home type.
 // Apartments average about 10 000 MRU (100 000 old); Tevragh Zeina houses
@@ -140,61 +127,12 @@ function choose({ step, heading, options, onPick, back, help = "", grid = "", ex
   );
 }
 
-// Landing map: glowing districts, flowing links, a radar sweep (CSS) and
-// random pings. The pings are decoration, not live data.
-function cityMap() {
-  const wrap = el("div", "", "map");
-  const links = LINKS.map(([a, b], i) => {
-    const [x1, y1] = MAP[a], [x2, y2] = MAP[b];
-    const bend = `${(x1 + x2) / 2},${(y1 + y2) / 2 - 18}`;
-    return `<path class="link" style="animation-delay:${i * -0.6}s" d="M${x1},${y1} Q${bend} ${x2},${y2}"/>`;
-  }).join("");
-  const nodes = Object.entries(MAP).map(([code, [x, y]], i) => {
-    const r = 3 + DISTRICTS[code] / 25;
-    const top = code === "tevragh_zeina" ? " top" : "";
-    return `<g class="node${top}" transform="translate(${x} ${y})" style="--delay:${(i * -0.37).toFixed(2)}s">
-      <circle class="halo" r="${r * 3.2}"/><circle class="ring" r="${r}"/>
-      <circle class="core" r="${(r * 0.6).toFixed(1)}"/>
-      <text y="${(r + 12).toFixed(1)}">${t.districts[code]}</text></g>`;
-  }).join("");
-  wrap.innerHTML = `<svg viewBox="0 0 300 260" role="img" aria-label="${t.mapLabel}">
-    <defs>
-      <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".8"/></pattern>
-      <radialGradient id="glow"><stop offset="0" stop-color="#00a95c" stop-opacity=".5"/><stop offset="1" stop-color="#00a95c" stop-opacity="0"/></radialGradient>
-      <radialGradient id="glow-top"><stop offset="0" stop-color="#e3b341" stop-opacity=".55"/><stop offset="1" stop-color="#e3b341" stop-opacity="0"/></radialGradient>
-    </defs>
-    <path class="ocean" d="M0,0 H58 C48,60 44,120 52,180 S66,250 70,260 H0 Z"/>
-    <path class="land" d="${COAST} H300 V0 Z"/>
-    <path class="coast" d="${COAST}"/>
-    <text class="ocean-label" transform="translate(28 130) rotate(-90)">${t.ocean}</text>
-    ${links}${nodes}<g class="pings"></g>
-  </svg>`;
-
-  const layer = wrap.querySelector?.(".pings");
-  const calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  if (layer && !calm) {
-    const codes = Object.keys(MAP);
-    const timer = setInterval(() => {
-      if (!wrap.isConnected) return clearInterval(timer); // left the landing
-      const [x, y] = MAP[codes[Math.floor(Math.random() * codes.length)]];
-      const ping = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      ping.setAttribute("cx", (x + Math.random() * 16 - 8).toFixed(1));
-      ping.setAttribute("cy", (y + Math.random() * 16 - 8).toFixed(1));
-      ping.setAttribute("r", "2");
-      ping.setAttribute("class", "ping");
-      ping.addEventListener("animationend", () => ping.remove());
-      layer.append(ping);
-    }, 650);
-  }
-  return wrap;
-}
-
 function landing() {
   redraw = landing;
   show(
     el("h1", t.headline),
     el("p", t.lede, "lede"),
-    cityMap(),
+    cityMap({ names: t.districts, peaks: DISTRICTS, label: t.mapLabel, note: t.example }),
     button(t.start, pickDistrict, "primary"),
     counter(),
   );
