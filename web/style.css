@@ -7,6 +7,7 @@ h2 { font-size: 1.35rem; margin: 0; }
 p { margin: 0; }
 button, .board span { font: inherit; min-height: 3.5rem; padding: .6rem; border: 1px solid #d9d2c5; border-radius: .7rem; background: var(--card); color: var(--ink); }
 button { cursor: pointer; }
+button small { display: block; color: var(--muted); font-size: .8rem; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 button.link { align-self: flex-start; min-height: 2.75rem; border: 0; background: none; color: var(--accent); padding-inline: 0; }
 .choices { display: grid; gap: .6rem; }

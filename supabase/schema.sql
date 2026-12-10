@@ -101,7 +101,8 @@ begin
       select b, count(r.id)::integer as n
       from generate_series(1, 6) as b
       left join public.reports r
-        on r.bracket = b and r.home_type = p_type and r.is_example
+        on r.bracket = b and r.home_type = p_type
+       and r.district = p_district and r.is_example
       group by b
     ) as c;
   end if;
@@ -184,11 +185,14 @@ revoke execute on function public.get_count() from public;
 grant execute on function public.get_count() to anon;
 
 -- Fake starter data, always labelled EXAMPLE and never counted as real.
+-- 6 random reports per district and home type. "base" is the typical range:
+-- Tevragh Zeina at the top of the pyramid, the outer districts cheapest.
 insert into public.reports (device_id, district, home_type, bracket, is_example)
-select gen_random_uuid(),
-       (array['tevragh_zeina','ksar','sebkha','teyarett','dar_naim',
-              'toujounine','arafat','el_mina','riyadh'])[1 + n % 9],
-       (array['room','apartment','house'])[1 + n % 3],
-       1 + (n * 5 / 3) % 6,
+select gen_random_uuid(), d.code, t.home_type,
+       greatest(1, least(6, d.base + floor(random() * 3)::integer - 1)),
        true
-from generate_series(0, 29) as n;
+from (values ('tevragh_zeina', 5), ('ksar', 4), ('teyarett', 4),
+             ('sebkha', 3), ('el_mina', 3), ('dar_naim', 3),
+             ('toujounine', 2), ('arafat', 2), ('riyadh', 2)) as d(code, base)
+cross join (values ('room'), ('apartment'), ('house')) as t(home_type)
+cross join generate_series(1, 6);

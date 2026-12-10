@@ -7,10 +7,14 @@ export default {
   district: "Votre quartier",
   type: "Type de logement",
   range: "Votre loyer",
-  rangeHelp: "Logement entier, par mois, sans eau ni électricité. Seulement si c'est vous qui payez.",
+  rangeHelp: "Logement entier, par mois, sans eau ni électricité, en nouvelles ouguiyas (MRU). Seulement si c'est vous qui payez.",
   types: { room: "Chambre", apartment: "Appartement", house: "Maison" },
-  // TODO: remplacer par les vraies tranches (MRU), à demander sur place.
-  ranges: ["Tranche 1", "Tranche 2", "Tranche 3", "Tranche 4", "Tranche 5", "Tranche 6"],
+  // {a} and {b} are amounts, {u} the currency. The ranges themselves are in app.js.
+  under: "Moins de {a} {u}",
+  between: "De {a} à moins de {b} {u}",
+  over: "{a} {u} ou plus",
+  newUnit: "MRU",
+  oldUnit: "anciennes ouguiyas",
   less: "Paient moins que vous",
   same: "Comme vous",
   more: "Paient plus que vous",

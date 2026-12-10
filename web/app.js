@@ -7,6 +7,31 @@ const DISTRICTS = {
   arafat: "Arafat", el_mina: "El Mina", riyadh: "Riyadh",
 };
 
+// Range limits in MRU (new ouguiya), 6 ranges per home type.
+// Apartments average about 10 000 MRU (100 000 old); Tevragh Zeina houses
+// reach about 20 000 MRU (200 000 old). Room limits are a guess.
+const RANGES = {
+  room: [2000, 3000, 4000, 5000, 6000],
+  apartment: [6000, 8000, 10000, 12000, 15000],
+  house: [8000, 11000, 14000, 17000, 20000],
+};
+
+function money(n) {
+  return n.toLocaleString("fr-FR");
+}
+
+// Returns [new ouguiya text, old ouguiya text] for range 1..6.
+function rangeLabel(type, bracket) {
+  const limits = RANGES[type];
+  const text = (scale, unit) => {
+    const a = limits[bracket - 2], b = limits[bracket - 1];
+    const words = bracket === 1 ? t.under : bracket === 6 ? t.over : t.between;
+    return words.replace("{a}", money((a ?? b) * scale))
+      .replace("{b}", money((b ?? 0) * scale)).replace("{u}", unit);
+  };
+  return [text(1, t.newUnit), text(10, t.oldUnit)];
+}
+
 const app = document.querySelector("#app");
 const answer = {};
 
@@ -40,7 +65,10 @@ function counter() {
 function choose(heading, options, onPick, back, help = "", grid = "", extra = []) {
   const list = el("div", "", `choices ${grid}`);
   for (const [value, label] of options) {
-    list.append(button(label, () => onPick(value)));
+    const [main, small] = [].concat(label);
+    const node = button(main, () => onPick(value));
+    if (small) node.append(el("small", small));
+    list.append(node);
   }
   show(
     button(`‹ ${t.back}`, back, "link"),
@@ -76,7 +104,7 @@ function pickType() {
 }
 
 function pickRange(guess = false) {
-  const options = t.ranges.map((label, i) => [i + 1, label]);
+  const options = [1, 2, 3, 4, 5, 6].map((b) => [b, rangeLabel(answer.type, b)]);
   choose(guess ? t.guessRange : t.range, options, (v) => {
     answer.bracket = v;
     answer.guess = guess;
@@ -117,6 +145,7 @@ function result(r) {
     : el("p", t.basedOn.replace("{n}", r.total), "help");
   show(
     el("h2", `${DISTRICTS[answer.district]} · ${t.types[answer.type]}`),
+    el("p", rangeLabel(answer.type, answer.bracket)[0], "help"),
     ...(r.level === "city" ? [el("p", t.cityWide, "help")] : []),
     bar(answer.guess ? t.guessLess : t.less, r.less, r.total),
     bar(answer.guess ? t.guessSame : t.same, r.same, r.total),
